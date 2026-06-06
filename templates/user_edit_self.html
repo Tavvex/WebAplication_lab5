@@ -1,0 +1,47 @@
+{% extends 'base.html' %}
+{# Импортируем макрос для текстовых полей формы. #}
+{% from 'macros/form_macros.html' import render_field %}
+
+{% block title %}Редактирование профиля{% endblock %}
+
+{% block content %}
+{#
+    Страница редактирования собственного профиля.
+    Доступна только текущему пользователю — роль изменить нельзя.
+#}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    <h1>Редактирование профиля</h1>
+    <a href="{{ url_for('index') }}" class="btn btn-secondary">Назад</a>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        {#
+            Форма отправляется на /user/<id>/edit методом POST.
+            novalidate — отключает HTML5-валидацию браузера, используется серверная.
+            form_data хранит введённые значения при повторной отрисовке после ошибки.
+        #}
+        <form method="POST" action="{{ url_for('user_edit', user_id=user.id) }}" novalidate>
+            {# Фамилия и Отчество — необязательные поля. #}
+            {{ render_field('last_name', 'Фамилия', form_data.last_name, placeholder='Введите фамилию', errors=errors) }}
+            {{ render_field('first_name', 'Имя', form_data.first_name, required=true, placeholder='Введите имя', errors=errors) }}
+            {{ render_field('patronymic', 'Отчество', form_data.patronymic, placeholder='Введите отчество', errors=errors) }}
+
+            {#
+                Роль отображается как неизменяемое поле (disabled).
+                disabled-поле не попадает в POST-данные, поэтому role_id не нужен.
+            #}
+            <div class="mb-3">
+                <label class="form-label">Роль</label>
+                <input type="text" class="form-control" value="{{ user.role.name if user.role else 'Не указана' }}" disabled>
+                <div class="form-text text-muted">Роль нельзя изменить самостоятельно</div>
+            </div>
+
+            <div class="mt-4">
+                <button type="submit" class="btn btn-success">Сохранить</button>
+                <a href="{{ url_for('index') }}" class="btn btn-secondary">Отмена</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block title %}Журнал посещений{% endblock %}
+
+{% block content %}
+{#
+    Страница журнала посещений.
+    Администратор видит все записи; обычный пользователь — только свои
+    (фильтрация по user_id выполняется в reports.py, не здесь).
+#}
+<div class="d-flex justify-content-between align-items-center mb-4">
+    {# Заголовок меняется в зависимости от роли: полный журнал или только свои посещения. #}
+    <h1>{% if current_user.has_role('Администратор') %}Журнал посещений{% else %}Мои посещения{% endif %}</h1>
+    <a href="{{ url_for('index') }}" class="btn btn-secondary">На главную</a>
+</div>
+
+<div class="table-responsive">
+    {# table-striped — чередование строк; table-hover — подсветка при наведении. #}
+    <table class="table table-striped table-hover">
+        <thead class="table-dark">
+            <tr><th>№</th><th>Пользователь</th><th>Страница</th><th>Дата и время (МСК)</th></tr>
+        </thead>
+        <tbody>
+            {% for log in pagination.items %}
+            <tr>
+                {#
+                    Глобальный порядковый номер: loop.index считает от 1 на текущей странице,
+                    прибавляем смещение (page-1)*per_page для сквозной нумерации.
+                #}
+                <td>{{ loop.index + (pagination.page - 1) * pagination.per_page }}</td>
+                {# log.user_display — свойство модели VisitLog: ФИО или «Неаутентифицированный». #}
+                <td>{{ log.user_display }}</td>
+                {# <code> — моноширинный шрифт для URL-путей. #}
+                <td><code>{{ log.path }}</code></td>
+                <td>{{ log.created_at.strftime('%d.%m.%Y %H:%M:%S') if log.created_at else 'Не указано' }}</td>
+            </tr>
+            {% else %}
+            {# Блок else выполняется, если pagination.items пуст. #}
+            <tr><td colspan="4" class="text-center">Нет записей</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+{# Пагинация показывается только если страниц больше одной. #}
+{% if pagination.pages > 1 %}
+<nav>
+    <ul class="pagination justify-content-center">
+        {# Кнопка «Предыдущая»: активная или disabled, если первая страница. #}
+        {% if pagination.has_prev %}
+        <li class="page-item"><a class="page-link" href="{{ url_for('reports.visit_logs', page=pagination.prev_num) }}">« Предыдущая</a></li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">« Предыдущая</span></li>
+        {% endif %}
+
+        {# Нумерованные кнопки страниц; текущая страница выделена классом active. #}
+        {% for page_num in range(1, pagination.pages + 1) %}
+            {% if page_num == pagination.page %}
+            <li class="page-item active"><span class="page-link">{{ page_num }}</span></li>
+            {% else %}
+            <li class="page-item"><a class="page-link" href="{{ url_for('reports.visit_logs', page=page_num) }}">{{ page_num }}</a></li>
+            {% endif %}
+        {% endfor %}
+
+        {# Кнопка «Следующая». #}
+        {% if pagination.has_next %}
+        <li class="page-item"><a class="page-link" href="{{ url_for('reports.visit_logs', page=pagination.next_num) }}">Следующая »</a></li>
+        {% else %}
+        <li class="page-item disabled"><span class="page-link">Следующая »</span></li>
+        {% endif %}
+    </ul>
+</nav>
+{% endif %}
+
+{# Кнопки перехода к статистике видны только администратору. #}
+{% if current_user.has_role('Администратор') %}
+<div class="mt-3">
+    <a href="{{ url_for('reports.page_stats') }}" class="btn btn-info">Статистика по страницам</a>
+    <a href="{{ url_for('reports.user_stats') }}" class="btn btn-info">Статистика по пользователям</a>
+</div>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,99 @@
+{#
+  render_field — универсальный макрос для текстового/парольного поля формы.
+
+  Параметры:
+    field_name    — имя поля (подставляется в name= и id=)
+    label         — человекочитаемый заголовок над полем
+    value         — текущее значение (для паролей всегда передавать '')
+    type          — тип <input>: 'text' или 'password' (по умолчанию 'text')
+    required      — если true: добавляет звёздочку к метке и атрибут required
+    errors        — словарь ошибок из app.py; значение поля — строка или список строк
+    placeholder   — подсказка-заглушка внутри поля (серый текст)
+#}
+{% macro render_field(field_name, label, value, type='text', required=false, errors={}, placeholder='') %}
+<div class="mb-3">
+    <label for="{{ field_name }}" class="form-label">
+        {{ label }}
+        {# Красная звёздочка визуально обозначает обязательное поле. #}
+        {% if required %}<span class="text-danger">*</span>{% endif %}
+    </label>
+    {# is-invalid — Bootstrap-класс, добавляющий красную рамку при наличии ошибки. #}
+    <input type="{{ type }}"
+           class="form-control {% if errors and errors.get(field_name) %}is-invalid{% endif %}"
+           id="{{ field_name }}"
+           name="{{ field_name }}"
+           value="{{ value }}"
+           {% if required %}required{% endif %}
+           {% if placeholder %}placeholder="{{ placeholder }}"{% endif %}>
+    {# Блок ошибок — показывается только если для данного поля есть ошибка. #}
+    {% if errors and errors.get(field_name) %}
+        {#
+            Ошибка может быть строкой (одна ошибка) или списком строк
+            (несколько нарушений из validate_password).
+            «is string» — встроенный тест Jinja2 для проверки типа значения.
+        #}
+        {% if errors[field_name] is string %}
+            <div class="invalid-feedback">
+                {{ errors[field_name] }}
+            </div>
+        {% else %}
+            <div class="invalid-feedback">
+                <ul class="mb-0">
+                    {% for error in errors[field_name] %}
+                        <li>{{ error }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+    {% endif %}
+</div>
+{% endmacro %}
+
+
+{#
+  render_select — макрос для выпадающего списка выбора роли.
+
+  Параметры:
+    field_name     — имя поля (name= и id=)
+    label          — заголовок над списком
+    options        — список объектов с атрибутами .id и .name (обычно список Role)
+    selected_value — значение, которое должно быть выбрано (строковое id)
+    required       — добавляет required к <select>
+    errors         — словарь ошибок
+#}
+{% macro render_select(field_name, label, options, selected_value, required=false, errors={}) %}
+<div class="mb-3">
+    <label for="{{ field_name }}" class="form-label">{{ label }}</label>
+    <select class="form-select {% if errors and errors.get(field_name) %}is-invalid{% endif %}"
+            id="{{ field_name }}"
+            name="{{ field_name }}"
+            {% if required %}required{% endif %}>
+        {# Пустой вариант — позволяет не выбирать роль (role_id будет None). #}
+        <option value="">-- Выберите роль --</option>
+        {% for option in options %}
+        {#
+            option.id|string приводит id (int) к строке для сравнения с selected_value (str).
+            Без приведения типов selected никогда не сработает.
+        #}
+        <option value="{{ option.id }}" {% if selected_value == option.id|string %}selected{% endif %}>
+            {{ option.name }}
+        </option>
+        {% endfor %}
+    </select>
+    {% if errors and errors.get(field_name) %}
+        {% if errors[field_name] is string %}
+            <div class="invalid-feedback">
+                {{ errors[field_name] }}
+            </div>
+        {% else %}
+            <div class="invalid-feedback">
+                <ul class="mb-0">
+                    {% for error in errors[field_name] %}
+                        <li>{{ error }}</li>
+                    {% endfor %}
+                </ul>
+            </div>
+        {% endif %}
+    {% endif %}
+</div>
+{% endmacro %}
